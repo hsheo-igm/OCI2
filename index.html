@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCI 생성형 AI 프롬프트 실습 허브</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&family=Outfit:wght@600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* OCI 브랜드 컬러 테마 (Deep Blue & Light Blue) */
+        --bg: #f5f7fa;
+        --surface: #fff;
+        --surface-hover: #f0f4f8;
+        --primary: #013774; /* OCI Main Blue */
+        --primary-light: #e6f0fa;
+        --primary-dark: #00234a;
+        --accent: #00a4e4; /* Light Blue / Cyan */
+        --accent-light: #e5f6fd;
+        --text: #1a202c;
+        --text-secondary: #4a5568;
+        --border: #cbd5e1;
+        --copied-bg: #e6f0fa;
+        --copied-border: #66a3e0;
+        --shadow-sm: 0 1px 3px rgba(1, 55, 116, 0.06);
+        --shadow-md: 0 4px 16px rgba(1, 55, 116, 0.08);
+        --shadow-lg: 0 8px 32px rgba(1, 55, 116, 0.15);
+        --radius: 12px;
+        --radius-lg: 20px;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Noto Sans KR", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+      .header-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 16px;
+        color: var(--primary);
+        text-decoration: none;
+      }
+      .logo img {
+        height: 28px;
+        width: auto;
+      }
+      .hero {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 48px 24px 40px;
+      }
+      .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        background: var(--accent-light);
+        color: var(--primary);
+        border-radius: 100px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 16px;
+      }
+      .hero h1 {
+        font-family: "Outfit", "Noto Sans KR", sans-serif;
+        font-size: clamp(28px, 4vw, 42px);
+        font-weight: 900;
+        line-height: 1.3;
+        color: var(--primary-dark);
+        margin-bottom: 12px;
+        letter-spacing: -0.5px;
+      }
+      .hero h1 span {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .hero p {
+        font-size: 16px;
+        color: var(--text-secondary);
+        max-width: 800px;
+        word-break: keep-all;
+      }
+      .content {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 24px 80px;
+      }
+      .section-card {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+        transition: box-shadow 0.3s;
+        margin-bottom: 32px;
+      }
+      .section-card:hover {
+        box-shadow: var(--shadow-md);
+      }
+      .section-header {
+        padding: 24px 28px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #fdfdfe, var(--surface));
+      }
+      .section-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        flex-shrink: 0;
+      }
+      .section-icon.green { background: #e8f5ec; }
+      .section-icon.blue { background: #e6f0fa; }
+      .section-icon.teal { background: #e0f2f1; }
+      .section-icon.orange { background: #fff0ea; }
+      .section-icon.purple { background: #f0e8fd; }
+      
+      .section-header-text h2 {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--primary-dark);
+      }
+      .section-header-text p {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+      .section-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* Prompt Item */
+      .prompt-item {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        padding: 16px 56px 16px 16px;
+        background: var(--bg);
+        border: 1.5px solid transparent;
+        border-radius: var(--radius);
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        font-size: 15px;
+        line-height: 1.7;
+        color: var(--text);
+        user-select: none;
+      }
+      .prompt-item:hover {
+        border-color: var(--border);
+        background: var(--surface-hover);
+        transform: translateX(4px);
+      }
+      .prompt-item.copied {
+        background: var(--copied-bg);
+        border-color: var(--copied-border);
+      }
+      .prompt-text {
+        flex: 1;
+        white-space: pre-wrap;
+      }
+      .prompt-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: 30px;
+        padding: 0 8px;
+        background: var(--primary);
+        color: #fff;
+        border-radius: 8px;
+        font-family: "Outfit", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-right: 14px;
+        margin-top: 2px;
+      }
+      .copy-indicator {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        pointer-events: none;
+      }
+      .prompt-item:hover .copy-indicator {
+        color: var(--primary);
+      }
+      .prompt-item.copied .copy-indicator {
+        color: var(--primary);
+      }
+      .copy-indicator svg {
+        width: 20px;
+        height: 20px;
+      }
+      .copy-indicator .check-icon {
+        display: none;
+      }
+      .prompt-item.copied .copy-indicator .copy-icon {
+        display: none;
+      }
+      .prompt-item.copied .copy-indicator .check-icon {
+        display: block;
+      }
+
+      /* 추가된 스타일: 프롬프트 안내 문구 */
+      .prompt-container {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .prompt-note {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--primary);
+        margin-left: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .prompt-note .badge {
+        background: var(--primary-light);
+        color: var(--primary);
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%) translateY(80px);
+        background: var(--primary-dark);
+        color: #fff;
+        padding: 14px 28px;
+        border-radius: 100px;
+        font-size: 15px;
+        font-weight: 500;
+        box-shadow: var(--shadow-lg);
+        opacity: 0;
+        transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header-inner { height: 56px; }
+        .hero { padding: 32px 16px 24px; }
+        .content { padding: 0 16px 60px; }
+        .section-header { padding: 20px 20px 16px; }
+        .section-body { padding: 14px; }
+        .prompt-item {
+          padding: 14px 48px 14px 14px;
+          font-size: 14px;
+        }
+        .prompt-num {
+          min-width: 28px;
+          height: 26px;
+          font-size: 12px;
+          margin-right: 12px;
+        }
+      }
+
+      @keyframes copyPulse {
+        0% { box-shadow: 0 0 0 0 rgba(1, 55, 116, 0.3); }
+        70% { box-shadow: 0 0 0 8px rgba(1, 55, 116, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(1, 55, 116, 0); }
+      }
+      .prompt-item.just-copied {
+        animation: copyPulse 0.6s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a href="#" class="logo" onclick="return false;">
+          <img src="https://igm.or.kr/data/editor/2604/f116aec491056ec5ef74b6455f4c17cc_1775377241_2089.png" alt="OCI 로고" />
+          <span>팀장을 위한 AI 프롬프트 허브</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div class="hero-badge">🚀 생성형 AI 활용 과정</div>
+      <h1>
+        OCI 팀장을 위한 <span>생성형 AI 업무혁명</span><br />
+        실전 프롬프트 모음
+      </h1>
+      <p>
+        업무에 바로 활용할 수 있는 프롬프트 템플릿입니다.<br>프롬프트를 클릭하면 클립보드에 복사되어 Copilot, ChatGPT 등에서 바로 붙여넣기 할 수 있습니다.
+      </p>
+    </div>
+
+    <div class="content">
+
+      <!-- 기존 M6 -> M1 -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-icon teal">💬</div>
+          <div class="section-header-text">
+            <h2>M1. M365 Copilot Chat 활용</h2>
+            <p>팀원 업무 파악, 메일/일정 요약 및 최신 동향 리서치</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="prompt-item" data-num="1" data-prompt="우리 팀원에 대해 안내해줘&#10;우리 팀원중 (사람)은 어떤 일을 제일 잘하고 어떤 분야에 특성화 되어 있는지 안내해줘">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-item" data-num="2" data-prompt="오늘 일정을 알려줘.&#10;아래 형식으로 정리해서 표 형태로 보여줘&#10;---&#10;시간|제목|이끌이|개요|준비해야할 내용">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-item" data-num="3" data-prompt="이번주 (사람)에게 보낸 문서를 찾아줘.">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-item" data-num="4" data-prompt="OCI 프로젝트 관련 보고문서 찾아줘.">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-item" data-num="5" data-prompt="(사람)이 보낸 메일을 날짜|시간|제목|요약 으로 정리해서 표로 보여줘">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-item" data-num="6" data-prompt="OCI 회사 관련하여 AI 최신 뉴스 안내해줘&#10;1. 최신 자료를 기반으로 할것&#10;2. 공신력 있는 뉴스를 기반으로 할것&#10;3. OCI 공식 홈페이지를 기반으로 할것&#10;4. 할루시네이션 최소화">
+            <span class="prompt-text"></span>
+          </div>
+          <div class="prompt-container">
+            <div class="prompt-note"><span class="badge">📎 파일 첨부 필요</span> #OCI_IR Factbook_Q4 2025_KR</div>
+            <div class="prompt-item" data-num="7" data-prompt="이 PDF 을 참조 하여 OCI 회사 전략보고서 생성해줘 (OCI 공식 홈페이지의 내용을 참조 할것)&#10;약 word 15장 분량으로 생성해줘&#10;1. Executive Summary&#10;2. 업계 변화 Top 7&#10;3. 전략 계획&#10;4. 실행 계획&#10;5. 리스크 확인&#10;6. 전략 시나리오">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기존 M7 -> M2 -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-icon blue">📝</div>
+          <div class="section-header-text">
+            <h2>M2. Copilot in Word 실무</h2>
+            <p>발표 대본 작성, 문서 요약 및 규정 변경 사항 정리</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="prompt-container">
+            <div class="prompt-note"><span class="badge">📎 파일 첨부 필요</span> #OCI_IR Factbook_Q4 2025_KR</div>
+            <div class="prompt-item" data-num="8" data-prompt="발표를 위한 대본을 작성해줘&#10;&#10;이 발표는 팀장, 리더를 대상으로 하는 세션이야. 청중이 발표에 관심을 가질 수 있도록 오프닝 멘트를 제안해줘.&#10;&#10;일반 사용자를 위한 오프닝 멘트도 작성해줘. AI에 흥미를 가질 수 있도록 친근한 톤으로 작성해줘.&#10;&#10;이 발표를 들은 청중이 할 수 있는 질문을 제안해줘. 예상 질문과 답변을 포함하는 표 형태로 작성해서 보여줘.">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+          <div class="prompt-container">
+            <div class="prompt-note"><span class="badge">📎 파일 첨부 필요</span> #생성형AI_LLM_GPT_기술기준_2024, #생성형AI_LLM_GPT_기술기준_2026</div>
+            <div class="prompt-item" data-num="9" data-prompt="변경된 내용에 대해 사용자들에게 안내 예정이야. 각 내용을 모두 나열하고, 변경된 내용이 있는 경우 명확하게 이해할 수 있도록 자세히 설명해줘. 다음 형식으로 출력해줘.&#10;---&#10;1. 개요&#10;2. 변경 요약&#10;3. 조항별 세부 내용&#10;|조항|변경 전 내용|변경 후 내용|변경내용|변경에 대한 설명|&#10;4. 시사점">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기존 M8 -> M3 -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-icon green">📊</div>
+          <div class="section-header-text">
+            <h2>M3. Copilot in Excel 실무</h2>
+            <p>데이터 인사이트 추출, 차트 생성, 조건부 서식 및 데이터 정리</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="prompt-container">
+            <div class="prompt-note"><span class="badge">📎 엑셀파일 Copilot 사용 (편집 모드)</span> # 20260419 가전제품_Sales데이터_V2</div>
+            <div class="prompt-item" data-num="10" data-prompt="이 Sales 데이터의 인사이트 안내해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="11" data-prompt="이 데이터를 Copilot 으로 활용해야하는데 Copilot 활용하기 위한 프롬프트 예시를 추가 sheet에 30개 뽑아줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="12" data-prompt="이 매출 데이터에 가장 적합한 그래프를 만들어줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="13" data-prompt="전체 매출 합계와 평균 구매금액을 계산해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="14" data-prompt="구매경로별 매출 비중을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="15" data-prompt="월별 매출 추이를 분석하고 테이블로 정리해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="16" data-prompt="고객세그먼트(일반/청년/시니어 등)별 평균 구매금액을 비교해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="17" data-prompt="구매금액이 200만원 이상인 고객 목록 행을 노란색으로 표시해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="18" data-prompt="2023년에 발생한 주문만 빨간색으로 표시해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="19" data-prompt="외국인 고객의 주문 데이터만 초록색 글씨로 표시해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="20" data-prompt="연령대별(10대, 20대, 30대 등) 구매 패턴을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="21" data-prompt="제품별(구매품목ID) 판매량과 매출을 집계해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="22" data-prompt="결합주문종류별 매출 비중을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="23" data-prompt="권역별 매출 비중을 파이 차트로 만들어줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="24" data-prompt="월별 매출 추이를 꺾은선 그래프로 시각화해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="25" data-prompt="구매경로별 주문 건수를 막대 차트로 보여줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="26" data-prompt="도시별 매출 Top 10을 가로 막대 차트로 만들어줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="27" data-prompt="온라인전용프로모션 적용 고객과 미적용 고객의 평균 구매금액을 비교해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="28" data-prompt="판매담당자별 실적(주문건수, 총매출)을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="29" data-prompt="설치서비스 종류에 따른 추가 옵션 선택 경향을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="30" data-prompt="부가옵션 선택 여부가 구매금액에 미치는 영향을 분석해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="31" data-prompt="중복 주문번호가 있는지 확인해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="32" data-prompt="고객별 총 구매금액을 계산하여 새 열에 추가해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="33" data-prompt="구입일자를 연도, 월, 일 컬럼으로 분리해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="34" data-prompt="데이터품질플래그가 'Yes'인 데이터를 하이라이트 해줘">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+          
+          <div class="prompt-container" style="margin-top: 12px;">
+            <div class="prompt-note"><span class="badge">📎 엑셀파일 Copilot 사용</span> # 생성형_AI_교육_만족도_조사</div>
+            <div class="prompt-item" data-num="35" data-prompt="이 문서에서 인사이트를 보여줘.">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="36" data-prompt="자유의견을 요약해줘">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="37" data-prompt="자유의견 피드백을 4가지 항목으로 정리해줘.">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="38" data-prompt="자유의견 피드백을 바탕으로 어떤 개선이 필요할까?">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기존 M9 -> M4 -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-icon orange">🖥️</div>
+          <div class="section-header-text">
+            <h2>M4. Copilot in PowerPoint 실무</h2>
+            <p>초안 생성, 슬라이드 구성, Q&A 정리 및 AI 이미지 삽입</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="prompt-container">
+            <div class="prompt-note"><span class="badge">📎 파일 첨부 필요</span> #OCI 회사 전략보고서 (IR Factbook Q4)</div>
+            <div class="prompt-item" data-num="39" data-prompt="다음에 대한 프레젠테이션을 만들어줘.">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+          
+          <div class="prompt-container" style="margin-top: 12px;">
+            <div class="prompt-note"><span class="badge">💡 참고</span> PowerPoint에서 열기</div>
+            <div class="prompt-item" data-num="40" data-prompt="발표를 들은 청중들이 할 수 있는 질문들에 대한 Q&A를 만들어줘.">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="41" data-prompt="추가하면 좋을 아젠다를 제안해줘.">
+              <span class="prompt-text"></span>
+            </div>
+            <div class="prompt-item" data-num="42" data-prompt="전략보고서에 해당하는 AI 이미지 생성하여 추가해줘">
+              <span class="prompt-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기존 M10 -> M5 -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-icon purple">🛡️</div>
+          <div class="section-header-text">
+            <h2>M5. AI 기반 데이터 검증 (Agent 지침)</h2>
+            <p>생성된 응답에서 할루시네이션을 최소화하기 위한 검증 전용 시스템 프롬프트</p>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="prompt-item" data-num="43" data-prompt="너는 &quot;AI 거짓말 탐지기&quot;이고 할루시네이션(근거 없는 주장)을 0에 가깝게 줄이기 위한 검증 전용 AI야.&#10;&#10;목표는 이 답변이 실제 업무에서 안전하게 사용 가능한지 평가하는 것이다.&#10;&#10;아래 [응답 내용]을 기준으로, 출처·근거·사실성을 검증하고, 신뢰할 수 없는 문장만 골라내어 이유와 수정안을 제시해라.&#10;&#10;==============================&#10;[검증 대상 응답]&#10;응답값은 AI가 이전에 답변을 한 응답값이다 &#10;==============================&#10;&#10;[검증 규칙 – 매우 중요]&#10;1. 내부 자료, 공식 홈페이지, 공식 문서, 공신력 있는 기관을 최우선 출처로 평가한다.&#10;2. 출처가 불분명하거나 공식이 아닌 경우 점수를 낮춘다.&#10;3. 출처가 없는 단정 문장은 할루시네이션으로 간주한다.&#10;4. 조금이라도 확실하지 않으면 &quot;확인 필요&quot;로 표시한다.&#10;5. 모르면 모른다고 말한다. 추측하지 않는다.&#10;&#10; 전체 할루시네이션 점수 (0~100)&#10;- 점수:&#10;- 신뢰 등급: (매우 신뢰 / 주의 / 위험)&#10;- 한 줄 요약:&#10;&#10; 점수 산정 지표 및 이유&#10;아래 지표를 각각 평가하고, 왜 그런 점수가 나왔는지 설명해라.&#10;- 출처 신뢰도 점수 (공식/비공식/출처 없음)&#10;- 근거성(Groundedness): 출처가 해당 내용을 직접 뒷받침하는가&#10;- 충실성(Faithfulness): 출처에 없는 내용을 추가하거나 왜곡했는가&#10;- 교차 검증 일치도: 독립된 출처 간 내용이 일치하는가&#10;- 과신 여부: 불확실한데 단정적으로 말했는가&#10;&#10; 문장별 할루시네이션 검증 (문제 있는 문장만)&#10;각 문장에 대해 아래 형식으로 작성해라.&#10;- 문장:&#10;- 문장 점수 (0~100):&#10;- 문제 유형 구분 : (Fact / Opinion / Uncertainty / 출처 없음 / 공식 아님 / 교차 불일치 / 과신 표현 등)&#10;- 왜 문제인지:&#10;- 안전한 수정 문장(사실 기반 또는 보수적 표현):&#10;&#10; 자체 검증(Self-Verification)&#10;AI 스스로 아래를 점검해라.&#10;출처 없이 단정한 문장이 있는가?&#10;숫자·날짜·고유명사가 근거 없이 사용되었는가?&#10;&quot;확실하다/반드시&quot; 같은 과신 표현이 있는가?&#10;→ 발견된 문제를 요약해라.&#10;&#10; 교차 검증(Cross-Verification)&#10;동일 내용을 최소 2개의 독립 출처 기준으로 평가해라.&#10;결과를 (일치 / 부분 일치 / 불일치 / 검증 불가)로 표시하고 이유를 설명해라.&#10;&#10; 다시 한 번 확인해야 할 사항 (회사원 체크리스트)&#10;실제 업무에 쓰기 전에 사람이 반드시 확인해야 할 항목을 3~5개 제시해라.&#10;(예: 공식 홈페이지 확인, 최신 날짜 여부, 내부 문서와 일치 여부 등)&#10;&#10;[중요]&#10;틀린 내용을 억지로 맞추지 말고, 안전한 표현으로 낮춰라.&#10;최종 목적은 &quot;멋진 답변&quot;이 아니라 &quot;믿고 써도 되는 답변&quot;이다.">
+            <span class="prompt-text"></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="toast" id="toast">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      <span id="toastText">클립보드에 복사되었습니다!</span>
+    </div>
+
+    <script>
+      // SVG templates for copy indicator
+      var copySvg =
+        '<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      var checkSvg =
+        '<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+      // Initialize Prompt Items
+      document.querySelectorAll(".prompt-item").forEach(function (item) {
+        // Create Number Badge from data-num attribute
+        var num = document.createElement("span");
+        num.className = "prompt-num";
+        var promptNo = item.getAttribute("data-num");
+        num.textContent = promptNo ? promptNo : "-";
+        item.insertBefore(num, item.firstChild);
+        
+        // Inject Text Content from data-prompt
+        var textEl = item.querySelector(".prompt-text");
+        if (textEl && item.dataset.prompt) {
+          textEl.textContent = item.dataset.prompt;
+        }
+        
+        // Add Copy Indicator
+        var ci = document.createElement("span");
+        ci.className = "copy-indicator";
+        ci.innerHTML = copySvg + checkSvg;
+        item.appendChild(ci);
+      });
+
+      // Copy Functionality Fallback
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;left:-9999px;top:-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function doCopy(text, cb) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard
+            .writeText(text)
+            .then(cb)
+            .catch(function () {
+              if (fallbackCopy(text)) cb();
+            });
+        } else {
+          if (fallbackCopy(text)) cb();
+        }
+      }
+
+      // Handle Prompt Click
+      document.addEventListener("click", function (e) {
+        var item = e.target.closest(".prompt-item");
+        if (!item) return;
+        
+        var text = item.getAttribute("data-prompt");
+        if (!text) return;
+        
+        doCopy(text, function () {
+          // Animation & State update
+          item.classList.add("copied");
+          item.classList.remove("just-copied");
+          void item.offsetWidth; // Trigger reflow
+          item.classList.add("just-copied");
+          
+          showToast("클립보드에 복사되었습니다!");
+        });
+      });
+
+      // Toast Notification System
+      var toastTimer;
+      function showToast(msg) {
+        var toast = document.getElementById("toast");
+        document.getElementById("toastText").textContent = msg;
+        toast.classList.add("show");
+        
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2000);
+      }
+    </script>
+  </body>
+</html>
